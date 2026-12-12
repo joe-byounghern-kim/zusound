@@ -1,7 +1,15 @@
 #!/usr/bin/env node
 
 import { execFileSync } from 'node:child_process'
-import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  cpSync,
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -23,8 +31,8 @@ const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm'
 const pnpm = process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm'
 
 try {
-  // pnpm pack rewrites workspace: ranges, so zusound's @zusound/core dependency
-  // resolves to the core tarball packed beside it instead of the registry.
+  // pnpm pack rewrites workspace: ranges. Install both tarballs explicitly below
+  // so the adapter resolves its core dependency locally, never from the registry.
   const tarballs = ['packages/core', 'packages/zusound'].map(
     (packageDirectory) =>
       JSON.parse(
@@ -38,6 +46,22 @@ try {
     join(directory, 'package.json'),
     JSON.stringify({ name: 'zusound-consumer-check', private: true, type: 'module' })
   )
+  cpSync(join(root, 'examples/consumer'), directory, { recursive: true })
+  // Exercise core before installing the adapter or any framework dependencies.
+  // A workspace link can hide an accidental runtime dependency on Zustand/React.
+  execFileSync(npm, ['install', '--ignore-scripts', '--no-audit', '--no-fund', tarballs[0]], {
+    cwd: directory,
+    stdio: 'inherit',
+  })
+  for (const dependency of ['zustand', 'react']) {
+    if (existsSync(join(directory, 'node_modules', dependency))) {
+      throw new Error(`Standalone core unexpectedly installed ${dependency}`)
+    }
+  }
+  for (const file of ['core-smoke.mjs', 'core-smoke.cjs']) {
+    execFileSync(process.execPath, [file], { cwd: directory, stdio: 'inherit' })
+  }
+  console.log('[consumer-check] Standalone core passed without Zustand or React')
   execFileSync(
     npm,
     [
@@ -54,7 +78,12 @@ try {
     ],
     { cwd: directory, stdio: 'inherit' }
   )
-  cpSync(join(root, 'examples/consumer'), directory, { recursive: true })
+  // Compile core's public API through both import and require declaration exports,
+  // including the older Zustand branches with their custom TypeScript configs.
+  writeFileSync(
+    join(directory, 'core-smoke.cts'),
+    readFileSync(join(directory, 'core-smoke.ts'), 'utf8')
+  )
   if (version === '4.0.0') {
     // Legacy factories are not available in the Zustand 5 example-check environment.
     // Compile the installed skill's cts recipes against the actual 4.0 package.
@@ -95,7 +124,7 @@ try {
           noEmit: true,
           skipLibCheck: false,
         },
-        include: ['smoke-v4.cts', 'skill-*.cts'],
+        include: ['smoke-v4.cts', 'skill-*.cts', 'core-smoke.ts', 'core-smoke.cts'],
       })
     )
     execFileSync(process.execPath, ['node_modules/typescript/lib/tsc.js', '-p', 'tsconfig.json'], {
@@ -113,7 +142,7 @@ try {
           noEmit: true,
           skipLibCheck: false,
         },
-        include: ['smoke-v4.ts', 'skill-*.ts'],
+        include: ['smoke-v4.ts', 'skill-*.ts', 'core-smoke.ts', 'core-smoke.cts'],
       })
     )
   } else {
