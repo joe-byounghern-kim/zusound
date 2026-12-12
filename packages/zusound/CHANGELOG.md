@@ -1,5 +1,23 @@
 # zusound
 
+## 0.4.0
+
+### Minor Changes
+
+- [#151](https://github.com/joe-byounghern-kim/zusound/pull/151) [`ebf6d05`](https://github.com/joe-byounghern-kim/zusound/commit/ebf6d051e654f0e11b452139265cfeb95521d7b6) Thanks [@joe-byounghern-kim](https://github.com/joe-byounghern-kim)! - Split the diffing and Web Audio engine into the new framework-agnostic `@zusound/core` package. `createSonifier()` returns a sonifier with `update(current, prev)`, `play(changes)`, and `dispose()`, and `detectChanges()` exposes the top-level change detector. `zusound` now depends on `@zusound/core` and keeps its existing middleware and subscriber API, options, and types. Subscriber-mode instances now read their options once, on the first enabled update, matching middleware mode; mutating the options object passed to `createZusound()` afterwards no longer changes playback. Enablement is still re-resolved on every subscriber call.
+
+### Patch Changes
+
+- [#132](https://github.com/joe-byounghern-kim/zusound/pull/132) [`c10f325`](https://github.com/joe-byounghern-kim/zusound/commit/c10f325bc7d0b2b9d5415fe68416532e559765ce) Thanks [@joe-byounghern-kim](https://github.com/joe-byounghern-kim)! - Drop cues while browser audio is suspended and share one in-flight resume attempt per context, preventing stale updates from playing as a burst after activation.
+
+- [#133](https://github.com/joe-byounghern-kim/zusound/pull/133) [`a18d548`](https://github.com/joe-byounghern-kim/zusound/commit/a18d5483a1b8935ba84d3e44c2fe996442737e76) Thanks [@joe-byounghern-kim](https://github.com/joe-byounghern-kim)! - Sanitize non-finite state modulation and audio overrides, clamp global volume to 0..1, and bound both oscillator frequencies to 20 Hz through the context's Nyquist frequency.
+
+- [#135](https://github.com/joe-byounghern-kim/zusound/pull/135) [`d21726b`](https://github.com/joe-byounghern-kim/zusound/commit/d21726b0780f9b2c7b180b80aea1bf3de6e9966c) Thanks [@joe-byounghern-kim](https://github.com/joe-byounghern-kim)! - Keep function-first calls in middleware mode even when options contain unknown keys, preventing accidental subscriber audio engine retention. Warn about unknown base and per-call option keys in development without warning in production or changing ordinary object-state subscriber behavior.
+
+- [#134](https://github.com/joe-byounghern-kim/zusound/pull/134) [`cb0457c`](https://github.com/joe-byounghern-kim/zusound/commit/cb0457cd3987040638bc6ca2e61a51ed66530a10) Thanks [@joe-byounghern-kim](https://github.com/joe-byounghern-kim)! - Honor bundler-replaced `process.env.NODE_ENV` when choosing default audio enablement, even in browsers without a `process` global. Preserve safe fallback detection when no replacement is available.
+- Updated dependencies [[`ebf6d05`](https://github.com/joe-byounghern-kim/zusound/commit/ebf6d051e654f0e11b452139265cfeb95521d7b6)]:
+  - @zusound/core@0.4.0
+
 ## 0.3.2
 
 ### Patch Changes
