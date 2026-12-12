@@ -1,6 +1,6 @@
 {
   "name": "@zusound/core",
-  "version": "0.3.2",
+  "version": "0.4.0",
   "description": "Framework-agnostic state diffing and Web Audio cues for Zusound",
   "keywords": [
     "audio",

@@ -1,6 +1,6 @@
 {
   "name": "zusound",
-  "version": "0.3.2",
+  "version": "0.4.0",
   "description": "Optional audio feedback for Zustand state changes",
   "keywords": [
     "zustand",
