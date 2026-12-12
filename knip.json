@@ -4,9 +4,10 @@
   "workspaces": {
     ".": {
       "entry": ["scripts/*.mjs"],
-      "project": ["scripts/*.mjs"],
-      "ignoreBinaries": ["validate-dependabot-yaml"],
-      "ignoreDependencies": ["@bugron/validate-dependabot-yaml"]
+      "project": ["scripts/*.mjs"]
+    },
+    "packages/core": {
+      "project": ["src/**/*.ts", "__tests__/**/*.ts", "*.config.ts"]
     },
     "packages/zusound": {
       "entry": ["__tests__/middleware-types.ts"],

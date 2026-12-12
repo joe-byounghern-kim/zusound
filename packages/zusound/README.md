@@ -4,7 +4,9 @@
 
 Optional audio feedback for Zustand state changes, using browser Web Audio.
 Hear small cues while developing or add deliberate, opt-in feedback to your app.
-Audio is created lazily, with no runtime dependencies beyond the Zustand peer.
+Audio is created lazily. The diffing and sound engine ships separately as
+[`@zusound/core`](https://www.npmjs.com/package/@zusound/core), the only runtime
+dependency besides the Zustand peer.
 
 [Try the interactive demo](https://joe-byounghern-kim.github.io/zusound/).
 
@@ -83,6 +85,7 @@ before checking the cue. Browsers may suspend audio until a direct user gesture.
 ## Keep in mind
 
 - Audio is optional. Keep visual feedback and let people choose enablement and volume.
+  Volume is clamped to `0..1`; non-finite volume falls back to `0.3`. Start low.
 - Recognized development/test environments default on. Production and unknown
   environments default off. Use `{ enabled: true }` for deliberate feedback.
 - Changes are detected at top-level keys. Replace changed objects and arrays
@@ -99,6 +102,8 @@ before checking the cue. Browsers may suspend audio until a direct user gesture.
 - [API reference](https://github.com/joe-byounghern-kim/zusound/blob/main/docs/API.md):
   all options and types, subscriber and React integration, middleware composition,
   debounce behavior, duration units, and non-fatal diagnostics.
+- [`@zusound/core`](https://github.com/joe-byounghern-kim/zusound/blob/main/packages/core/README.md):
+  the same diffing and Web Audio cues without Zustand, for any state source.
 - [Consumer skills](https://github.com/joe-byounghern-kim/zusound/blob/main/.agents/README.md):
   guided onboarding for an existing store, debugging, and tuning.
 - [Source and contributing](https://github.com/joe-byounghern-kim/zusound/blob/main/CONTRIBUTING.md).

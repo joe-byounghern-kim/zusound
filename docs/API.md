@@ -245,7 +245,7 @@ All fields are optional. Supply options to `zusound(initializer, options)` or
 | Option                  | Type                                                     | Default                                        | Meaning                                                                                                       |
 | ----------------------- | -------------------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | `enabled`               | `boolean`                                                | recognized dev/test: `true`, otherwise `false` | Enable optional audio. Set explicitly when behavior matters.                                                  |
-| `volume`                | `number`                                                 | `0.3`                                          | Global gain multiplier. Validate a finite value in `0..1` in the application. It is not clamped for you.      |
+| `volume`                | `number`                                                 | `0.3`                                          | Global gain multiplier clamped to `0..1`. Non-finite values use `0.3`; invalid values warn in development.    |
 | `debounceMs`            | `number`                                                 | `0`                                            | Trailing-edge debounce in **milliseconds**. `0` emits without debounce.                                       |
 | `soundMapping`          | `Record<string, Partial<SoundParams>>`                   | `undefined`                                    | Final overrides keyed by top-level path.                                                                      |
 | `aesthetics`            | `Partial<AestheticParams>`                               | value and operation defaults                   | Static character overrides. Bounded controls are clamped to `0..1`.                                           |
@@ -255,8 +255,13 @@ All fields are optional. Supply options to `zusound(initializer, options)` or
 
 ## Public types
 
-Import types from `zusound`. The public declarations are in
-[`types.ts`](../packages/zusound/src/types.ts).
+Import types from `zusound`. The store-facing types are declared in
+[`packages/zusound/src/types.ts`](../packages/zusound/src/types.ts).
+`ZusoundOptions` extends `SonifierOptions`, which declares every option field.
+`SonifierOptions`, `Change`, `SoundParams`, `AestheticParams`, and
+`ZusoundErrorContext` are declared in
+[`packages/core/src/types.ts`](../packages/core/src/types.ts); `zusound`
+re-exports all of them except `SonifierOptions`.
 
 ### `AestheticParams`
 
@@ -374,6 +379,16 @@ win for `progress` and `status`, respectively.
 
 - Recognized development/test environments default on. Production and unknown
   environments default off. Use explicit enablement for deliberate feedback.
+- Default enablement checks `process.env.NODE_ENV` first, including bundler
+  replacements: `production` disables audio, while `development` and `test` enable
+  it, regardless of hostname or `__DEV__`. A runtime `process` global is not
+  required when the bundler replaces the expression.
+- If `NODE_ENV` is missing or unrecognized, a boolean `globalThis.__DEV__` takes
+  precedence over hostname detection. Without either signal, only `localhost`,
+  `127.0.0.1`, `::1`, `[::1]`, and hostnames ending in `.local` default on. Other
+  hosts and environments without a hostname default off. This fallback is
+  deliberately conservative, not general development-server detection. Set
+  `enabled` explicitly when these signals are unavailable or ambiguous.
 - Import is SSR-safe. Web Audio is created lazily only when enabled playback is
   attempted in a browser. Dynamic mapping hooks do not run during SSR because
   playback does not reach that stage.
@@ -381,7 +396,12 @@ win for `progress` and `status`, respectively.
   attach a fresh subscriber at a client lifecycle boundary. There is no public
   enable/disable setter for an existing middleware attachment.
 - Browsers can require a direct click or tap before `AudioContext.resume()`
-  succeeds. A passing test or mock does not prove audible playback.
+  succeeds. Cues received while the context is suspended are dropped, including
+  the cue that starts a resume attempt. Only one resume attempt is in flight per
+  context. Old cues are never replayed after activation. Trigger a fresh state
+  update once the context is running. Drops are logged with `console.debug`;
+  rejected attempts still report `audio-resume` and can retry on a later update.
+  A passing test or mock does not prove audible playback.
 - Enabled attachments share the audio engine. Cleanup releases one attachment's
   ownership. Final release closes the context and clears shared scheduling.
 
@@ -407,7 +427,13 @@ Cleanup cancels pending debounce work.
 
 ### Default cues
 
-Numbers receive magnitude-based pitch and duration modulation. Booleans use short
+Finite numbers receive magnitude-based pitch and duration modulation. Non-finite
+number changes (or overflowing deltas) use a plain update cue without delta
+modulation. Non-finite aesthetic overrides and mapping frequency/duration values
+are ignored in favor of the preceding default or override. Both oscillator
+frequencies are bounded to `20 Hz .. AudioContext.sampleRate / 2`; finite durations
+retain the `0.02` second minimum. Invalid timbre harmonic counts use the default.
+Booleans use short
 cues, strings are brighter, and objects and arrays are more layered. Each
 top-level path has a stable relative pitch offset. Actual output depends on
 browser support, activation, device, and configuration. Keep visual status,
@@ -432,3 +458,18 @@ with `console.debug` instead.
 For a missing cue, confirm explicit enablement, a real post-gesture top-level
 update, active wiring, and teardown state before tuning. See the
 [debugging skill](../.agents/skills/zusound-debugging/SKILL.md) for a focused workflow.
+
+## Without Zustand: `@zusound/core`
+
+`zusound` is a thin Zustand adapter over
+[`@zusound/core`](../packages/core/README.md), which owns change detection,
+debounce, playback, and the shared `AudioContext`. Use the core package directly
+for any other state source:
+
+- `createSonifier(options?)` accepts the same options as `ZusoundOptions` and
+  returns a `Sonifier` with `update(current, prev)`, `play(changes)`, and
+  `dispose()`.
+- `detectChanges(next, prev)` returns the same top-level `Change` descriptors
+  described in [Detected changes](#detected-changes).
+
+Both packages are released together with the same version number.

@@ -16,14 +16,14 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "zusound": "workspace:*",
-    "zustand": "^5.0.15"
+    "zustand": "^5.1.0"
   },
   "devDependencies": {
-    "@types/node": "^24.13.6",
-    "@types/react": "^19.3.0",
+    "@types/node": "^24.19.2",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.1.2",
+    "@vitejs/plugin-react": "^6.3.1",
     "typescript": "^5.9.3",
-    "vite": "^8.3.4"
+    "vite": "^8.4.2"
   }
 }
