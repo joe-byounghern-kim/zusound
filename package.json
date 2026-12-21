@@ -60,7 +60,7 @@
     "@arethetypeswrong/cli": "^0.18.5",
     "@bugron/validate-dependabot-yaml": "^0.3.4",
     "@changesets/changelog-github": "^2.0.1",
-    "@changesets/cli": "^3.1.0",
+    "@changesets/cli": "^3.2.0",
     "@eslint/js": "^10.0.1",
     "@typescript-eslint/eslint-plugin": "^8.75.0",
     "@typescript-eslint/parser": "^8.75.0",
